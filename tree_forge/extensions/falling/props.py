@@ -58,6 +58,7 @@ class TF_FallProps(PropertyGroup):
     flutter: _f("ひらひら", "揺れの大きさの倍率", 1.0, 0.0, 3.0)
     tumble: _f("回転", "回転の速さの倍率", 1.0, 0.0, 3.0)
     fall_speed: _f("落下の速さ", "落下速度の倍率", 1.0, 0.2, 3.0)
+    particle_scale: _f("粒の大きさ", "落ちる葉・花びらの大きさの倍率。引きの絵で花びらが点にしか見えないときに上げる", 1.0, 0.3, 6.0)
     # 詳細
     petals_per_flower: IntProperty(name="1 輪あたりの花びら", description="落ちた花 1 つを、何枚の花びらにするか", default=5,
                                    min=1, max=10, update=_on_update)

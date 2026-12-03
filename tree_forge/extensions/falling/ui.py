@@ -111,6 +111,7 @@ class TREEFORGE_PT_fall(Panel):
         col.prop(s, "flutter")
         col.prop(s, "tumble")
         col.prop(s, "fall_speed")
+        col.prop(s, "particle_scale")
         box = lay.box()
         box.label(text="地面・詳細")
         box.prop(s, "ground_object")

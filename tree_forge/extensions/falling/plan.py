@@ -34,6 +34,7 @@ class Settings:
     flutter: float = 1.0
     tumble: float = 1.0
     fall_speed: float = 1.0
+    particle_scale: float = 1.0
     petals_per_flower: int = 5
     ground_z: float = 0.0
     seed: int = 0
@@ -62,7 +63,7 @@ def plan(ns, s: Settings, scene_fps: float, pos, quat, scale, var, is_leaf, is_f
         if len(sel) == 0:
             continue
         picked[sel] = True
-        F = model.spawn(pos[sel], quat[sel], scale[sel], var[sel], kind, sel, rng, flutter=s.flutter, tumble=s.tumble,
+        F = model.spawn(pos[sel], quat[sel], scale[sel] * s.particle_scale, var[sel], kind, sel, rng, flutter=s.flutter, tumble=s.tumble,
                         speed=s.fall_speed, petals=s.petals_per_flower)
         parts.append((F, remove))
     if not parts:

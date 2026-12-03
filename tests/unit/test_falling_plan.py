@@ -86,3 +86,10 @@ def test_same_seed_gives_the_same_plan():
     assert np.array_equal(a["F"].p0, b["F"].p0) and np.array_equal(a["F"].t0, b["F"].t0)
     c = run(leaf_fallen=0.3, flower_fallen=0.3, seed=6)
     assert not np.array_equal(a["F"].t0, c["F"].t0)
+
+
+def test_particle_scale_multiplies_the_size_of_every_particle():
+    a = run(leaf_fallen=0.3, flower_fallen=0.3)["F"]
+    b = run(leaf_fallen=0.3, flower_fallen=0.3, particle_scale=2.5)["F"]
+    assert a.n == b.n and np.allclose(b.scale, a.scale * 2.5)
+
