@@ -323,3 +323,17 @@ def flower_source(p):
         parts.append((_xform(base[0], th, pitch, rng.uniform(0.85, 1.1), off), base[1], base[2]))
         parts.append(_stalk(off, 0.045 * r))
     return _merge(parts)
+
+
+def petal_source(p):
+    """花びら 1 枚（散る花びら・地面の花びら用）。付け根が原点、+Y が先端、+Z が表。ゆるく反った平らな花びら。
+    UV は花のものと同じ（花の材質がそのまま使え、付け根が濃く、先が淡い）。"""
+    r = 0.011 + 0.0008 * p.leaf_length_cm                        # flower_source と同じ花の半径
+    v, t, uv = flower(r, 0.30)                                  # 立ち上がりの小さい（ほぼ平らな）花
+    keep = np.arange(10)                                        # 花びら 1 枚目の頂点（付け根・左右 3 段・両端・切れ込み）
+    tri = t[(t < 10).all(axis=1)]
+    pv = v[keep]
+    pv = pv - pv[0]                                            # 付け根を原点へ
+    pv = np.stack([-pv[:, 1], pv[:, 0], pv[:, 2]], axis=1)      # 先端を +X から +Y へ（90° 回転）
+    return pv.astype(float), tri.astype(np.int32), uv[keep].astype(float)
+

@@ -55,3 +55,14 @@ def user_preset_dir(package: str | None = None) -> Path:
         d = Path(bpy.utils.user_resource("SCRIPTS", path="presets/tree_forge", create=True))
         d.mkdir(parents=True, exist_ok=True)
         return d
+
+
+def user_extension_dir(package: str | None = None) -> Path:
+    """ユーザーが入れた TreeForge の拡張機能（.py / フォルダ）の置き場。拡張機能として入っていればその専用領域。"""
+    try:
+        return Path(bpy.utils.extension_path_user(package or __package__, path="tree_forge_extensions", create=True))
+    except Exception:  # noqa: BLE001
+        d = Path(bpy.utils.user_resource("SCRIPTS", path="tree_forge_extensions", create=True))
+        d.mkdir(parents=True, exist_ok=True)
+        return d
+

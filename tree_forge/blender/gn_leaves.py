@@ -31,9 +31,36 @@ def _named_attr(ng, name, data_type, x, y):
     return n.outputs["Attribute"]
 
 
-def _instancer(ng, flag_attr, src_obj, mat, x, y):
-    """flag_attr の点だけに src_obj を置く。(Instances 出力ソケット) を返す。"""
+def _bool_node(ng, op, a, b, x, y):
+    n = _node(ng, "FunctionNodeBooleanMath", x, y)
+    n.operation = op
+    ng.links.new(a, n.inputs[0])
+    if b is not None:
+        ng.links.new(b, n.inputs[1])
+    return n.outputs[0]
+
+
+def _hidden(ng, hide, x, y):
+    """木から消す点（拡張機能「落葉・花吹雪」が付ける属性）。属性が無ければ全部 false = 何も消えない。
+    STATIC: tf_hide。DYNAMIC: tf_falls かつ 現在の秒 >= tf_fall_t0（フレームで消えていく。シーンの時間に依存する）。"""
+    if hide == "STATIC":
+        return _named_attr(ng, "tf_hide", "BOOLEAN", x, y)
+    falls = _named_attr(ng, "tf_falls", "BOOLEAN", x, y)
+    t0 = _named_attr(ng, "tf_fall_t0", "FLOAT", x, y - 100)
+    now = _node(ng, "GeometryNodeInputSceneTime", x, y - 200)
+    cmp_ = _node(ng, "FunctionNodeCompare", x + 220, y - 150)
+    cmp_.data_type, cmp_.operation = "FLOAT", "GREATER_EQUAL"
+    ng.links.new(now.outputs["Seconds"], cmp_.inputs[0])
+    ng.links.new(t0, cmp_.inputs[1])
+    return _bool_node(ng, "AND", falls, cmp_.outputs[0], x + 440, y)
+
+
+def _instancer(ng, flag_attr, src_obj, mat, x, y, hide=None):
+    """flag_attr の点だけに src_obj を置く。(Instances 出力ソケット) を返す。hide があれば、その点は置かない。"""
     sel = _named_attr(ng, flag_attr, "BOOLEAN", x, y + 220)
+    if hide:
+        gone = _hidden(ng, hide, x - 500, y + 500)
+        sel = _bool_node(ng, "AND", sel, _bool_node(ng, "NOT", gone, None, x + 100, y + 400), x + 300, y + 300)
     rot = _named_attr(ng, "leaf_rot", "QUATERNION", x, y + 120)
     scl = _named_attr(ng, "leaf_scale", "FLOAT_VECTOR", x, y + 20)
     info = _node(ng, "GeometryNodeObjectInfo", x, y - 180, "Source")
@@ -63,16 +90,17 @@ def ensure_group(name: str):
     return ng
 
 
-def build_group(name: str, leaf_src, leaf_mat, flower_src=None, flower_mat=None):
+def build_group(name: str, leaf_src, leaf_mat, flower_src=None, flower_mat=None, hide=None):
+    """hide: None（既定。ノードは従来と同じ）/ "STATIC" / "DYNAMIC"。拡張機能が木から消す点の扱い。"""
     ng = ensure_group(name)
     gin = _node(ng, "NodeGroupInput", -300, 0)
     gout = _node(ng, "NodeGroupOutput", 1100, 0)
     join = _node(ng, "GeometryNodeJoinGeometry", 900, 0)
-    leaves = _instancer(ng, "is_leaf", leaf_src, leaf_mat, 0, 200)
+    leaves = _instancer(ng, "is_leaf", leaf_src, leaf_mat, 0, 200, hide)
     ng.links.new(gin.outputs[0], leaves.inputs["Points"])
     ng.links.new(leaves.outputs["Instances"], join.inputs["Geometry"])
     if flower_src is not None:
-        flowers = _instancer(ng, "is_flower", flower_src, flower_mat, 0, -450)
+        flowers = _instancer(ng, "is_flower", flower_src, flower_mat, 0, -450, hide)
         ng.links.new(gin.outputs[0], flowers.inputs["Points"])
         ng.links.new(flowers.outputs["Instances"], join.inputs["Geometry"])
     ng.links.new(join.outputs["Geometry"], gout.inputs[0])
@@ -106,3 +134,31 @@ def realize_copy(ng):
     cp.links.new(join.outputs["Geometry"], real.inputs["Geometry"])
     cp.links.new(real.outputs["Geometry"], gout.inputs[0])
     return cp
+
+
+def group_parts(ng):
+    """既存グループから (葉の元, 葉の材質, 花の元, 花の材質) を取り出す（ノードの値から。上 = 葉、下 = 花）。"""
+    infos = sorted([n for n in ng.nodes if n.bl_idname == "GeometryNodeObjectInfo"], key=lambda n: -n.location.y)
+    setm = sorted([n for n in ng.nodes if n.bl_idname == "GeometryNodeSetMaterial"], key=lambda n: -n.location.y)
+    src = [n.inputs["Object"].default_value for n in infos]
+    mat = [n.inputs["Material"].default_value for n in setm]
+    src += [None] * (2 - len(src))
+    mat += [None] * (2 - len(mat))
+    return src[0], mat[0], src[1], mat[1]
+
+
+def rebuild(leaves_obj, hide=None):
+    """葉の GN を、木から消す点の扱い（hide）を変えて作り直す。元・材質は今のグループのまま。変更が無ければ何もしない。"""
+    mod = leaves_obj.modifiers.get(MODIFIER_NAME)
+    if mod is None or mod.node_group is None:
+        return None
+    ng = mod.node_group
+    has_time = any(n.bl_idname == "GeometryNodeInputSceneTime" for n in ng.nodes)
+    has_static = any(n.bl_idname == "GeometryNodeInputNamedAttribute" and n.inputs["Name"].default_value == "tf_hide"
+                     for n in ng.nodes)
+    cur = "DYNAMIC" if has_time else ("STATIC" if has_static else None)
+    if cur == hide:
+        return ng
+    leaf_src, leaf_mat, flower_src, flower_mat = group_parts(ng)
+    return build_group(ng.name, leaf_src, leaf_mat, flower_src, flower_mat, hide)
+

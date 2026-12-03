@@ -8,12 +8,15 @@ _modules: list = []
 
 def register():
     from . import props
-    from .blender import operators, ui
+    from .blender import ext_ui, operators, ui
+    from .extensions import host
 
     props.register()
     operators.register()
     ui.register()
-    _modules[:] = [props, operators, ui]
+    ext_ui.register()
+    host.register()                  # 拡張機能（同梱 + ユーザーが入れたもの）。パネルは ext_ui の中に入るので最後
+    _modules[:] = [props, operators, ui, ext_ui, host]
 
 
 def unregister():

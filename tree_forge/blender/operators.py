@@ -307,21 +307,27 @@ class TREEFORGE_OT_realize_for_export(_TreeOperator):
         trunk.matrix_world = obj.matrix_world
         context.collection.objects.link(trunk)
         made.append(trunk)
-        lo = pg.leaves_object
-        mod = lo.modifiers.get(gn_leaves.MODIFIER_NAME) if lo else None
-        if mod is not None and len(lo.data.vertices) > 0:
+        # 葉・花の点群と、拡張機能「落葉・花吹雪」の Fall（あれば。いまのフレームの状態）を、それぞれ実体化する
+        targets = [(pg.leaves_object, gn_leaves.MODIFIER_NAME, "leaves")]
+        fall = build_mesh._adopt(obj, None, "fall")
+        if fall is not None:
+            targets.append((fall, "TG_Fall", "fall"))
+        for src, modname, label in targets:
+            mod = src.modifiers.get(modname) if src else None
+            if mod is None or len(src.data.vertices) == 0:
+                continue
             cp = gn_leaves.realize_copy(mod.node_group)
-            tmp = bpy.data.objects.new("tf_tmp", lo.data.copy())
+            tmp = bpy.data.objects.new("tf_tmp", src.data.copy())
             tmp.matrix_world = obj.matrix_world
             context.collection.objects.link(tmp)
-            tmp.modifiers.new(gn_leaves.MODIFIER_NAME, "NODES").node_group = cp
+            tmp.modifiers.new(modname, "NODES").node_group = cp
             dg = context.evaluated_depsgraph_get()
             me = bpy.data.meshes.new_from_object(tmp.evaluated_get(dg), depsgraph=dg)
-            me.name = f"{obj.name}_leaves_export"
-            leaves = bpy.data.objects.new(me.name, me)
-            leaves.matrix_world = obj.matrix_world
-            context.collection.objects.link(leaves)
-            made.append(leaves)
+            me.name = f"{obj.name}_{label}_export"
+            made_obj = bpy.data.objects.new(me.name, me)
+            made_obj.matrix_world = obj.matrix_world
+            context.collection.objects.link(made_obj)
+            made.append(made_obj)
             bpy.data.objects.remove(tmp)
             bpy.data.node_groups.remove(cp)
         for o in context.selected_objects:

@@ -8,7 +8,7 @@ import numpy as np
 
 import bpy
 
-from .. import props
+from .. import extensions, props
 from ..core import leaf_shapes, pipeline
 from . import gn_leaves, materials
 
@@ -164,6 +164,8 @@ def build(context, obj, ns=None):
     pg = obj.tree_forge
     ns = ns if ns is not None else props.read(pg)
     tree = pipeline.generate(ns)
+    ext_ctx = extensions.ExtContext(params=ns, obj=obj, pg=pg, context=context)
+    tree.leaves = extensions.REGISTRY.run_leaves(ext_ctx, tree.leaves)             # 拡張機能: 葉・花の点群を直す
 
     # 幹・枝メッシュ
     me = bpy.data.meshes.new(obj.name)
@@ -205,6 +207,8 @@ def build(context, obj, ns=None):
     pg.info = (f"樹高 {H:.1f} m / 樹冠幅 {W:.1f} m / 幹・枝 {tree.mesh.tri_count:,} 三角形 / "
                f"葉 {int(tree.leaves.is_leaf.sum()):,} 花 {int(tree.leaves.is_flower.sum()):,}")
     pg.is_tree = True
+    ext_ctx.tree = tree
+    extensions.REGISTRY.run_built(ext_ctx)                                          # 拡張機能: オブジェクトを足す
     return tree
 
 
