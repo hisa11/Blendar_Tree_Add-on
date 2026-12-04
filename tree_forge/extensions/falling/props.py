@@ -60,7 +60,8 @@ class TF_FallProps(PropertyGroup):
     fall_speed: _f("落下の速さ", "落下速度の倍率", 1.0, 0.2, 3.0)
     particle_scale: _f("粒の大きさ", "落ちる葉・花びらの大きさの倍率。引きの絵で花びらが点にしか見えないときに上げる", 1.0, 0.3, 6.0)
     # 詳細
-    petals_per_flower: IntProperty(name="1 輪あたりの花びら", description="落ちた花 1 つを、何枚の花びらにするか", default=5,
+    petals_per_flower: IntProperty(name="花 1 つあたりの花びら", description="木の花 1 つ（房）が持つ花びらの数の目安。落ちる花びらの総数 = 花の数 × この値 × 落ちた割合。"
+                                   "花びらは、木の全体から 1 枚ずつ無作為に選ぶ", default=5,
                                    min=1, max=10, update=_on_update)
     ground_object: PointerProperty(type=bpy.types.Object, name="地面", update=_on_update,
                                    description="落ち葉を置く地面のメッシュ。未指定なら、木の根元の高さの水平な面")

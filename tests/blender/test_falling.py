@@ -124,7 +124,7 @@ def _():
     fo = children(obj, "fall")
     assert len(fo) == 1 and children(obj, "petal_src")
     k = round(0.5 * n_flower)
-    assert len(fo[0].data.vertices) == k * 5, (len(fo[0].data.vertices), k)
+    assert len(fo[0].data.vertices) == round(0.5 * n_flower * 5), (len(fo[0].data.vertices), n_flower)
     hide = attr(lo.data, "tf_hide", (), np.bool_)
     assert hide.sum() == k and not np.any(hide & attr(lo.data, "is_leaf", (), np.bool_))
     assert len(instances(lo)) == before - k                                            # 木の葉・花（房）のインスタンスが k 減る

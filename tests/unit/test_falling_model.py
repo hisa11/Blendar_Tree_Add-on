@@ -23,11 +23,17 @@ def test_pick_selects_exactly_the_requested_count_and_is_reproducible():
     assert np.array_equal(a, b)
 
 
-def test_pick_favours_the_outer_crown_slightly():
-    rng = np.random.default_rng(3)
-    exposure = np.linspace(0.0, 1.0, 5000)
-    mask = m.pick(5000, 0.3, rng, exposure)
-    assert exposure[mask].mean() > exposure[~mask].mean() + 0.05
+def test_pick_is_uniform_over_position_even_for_a_small_fraction():
+    """少量を選ぶと、外側などに偏っていた。一様なランダムなら、選ばれた粒の位置の平均は全体の平均と同じ。"""
+    x = np.linspace(0.0, 1.0, 5000)                                            # 位置（0 内側 〜 1 外側）の代わり
+    diffs = []
+    for sd in range(300):
+        mask = m.pick(5000, 0.03, np.random.default_rng(sd))
+        diffs.append(x[mask].mean() - x.mean())
+    assert abs(np.mean(diffs)) < 0.008, np.mean(diffs)                          # 5σ。重み付けがあると 0.1 以上ずれる
+    # 前半と後半に、同じ割合で選ばれる
+    mask = m.pick(100000, 0.02, np.random.default_rng(0))
+    assert abs(mask[:50000].sum() - mask[50000:].sum()) < 200
 
 
 def test_species_caps_follow_the_report():
@@ -110,6 +116,15 @@ def test_petals_fall_slower_and_flutter_less_than_leaves():
     P, _ = make(kind=m.KIND_PETAL)
     assert P.vz.mean() < 0.6 * L.vz.mean()
     assert P.amp.mean() < L.amp.mean()
+
+
+def test_each_petal_gets_its_own_offset_and_size_even_when_made_one_at_a_time():
+    F, _ = make(300, kind=m.KIND_PETAL, petals=1)
+    assert F.n == 300 and np.abs(F.p0[:, :2] - make(300, kind=m.KIND_PETAL, petals=1)[0].p0[:, :2]).max() == 0.0   # 同じ乱数なら同じ
+    rng = np.random.default_rng(0)
+    src = np.zeros((300, 3))
+    G = m.spawn(src, np.tile([1.0, 0, 0, 0], (300, 1)), np.ones((300, 3)), np.zeros(300), m.KIND_PETAL, np.arange(300), rng, petals=1)
+    assert np.std(G.p0[:, 0]) > 0.005 and np.std(G.scale[:, 0]) > 0.02          # 同じ花の位置でも、花びらごとにずれ・大きさが違う
 
 
 def test_a_flower_splits_into_the_requested_number_of_petals():

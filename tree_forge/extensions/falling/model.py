@@ -98,25 +98,14 @@ class Flight:
         return len(self.p0)
 
 
-def pick(n: int, frac: float, rng: np.random.Generator, exposure: np.ndarray | None = None, bias: float = 0.3) -> np.ndarray:
-    """n 個のうち、ちょうど round(frac·n) 個を選ぶ（bool 配列）。exposure（0〜1: 樹冠の外側ほど大）が
-    あれば、外側の粒ほど少しだけ落ちやすい（bias の重み）。"""
+def pick(n: int, frac: float, rng: np.random.Generator) -> np.ndarray:
+    """n 個のうち、ちょうど round(frac·n) 個を、一様なランダムで選ぶ（bool 配列）。場所による重み付けはしない
+    （少量でも、木の全体から偏りなく選ばれる）。"""
     k = int(round(float(np.clip(frac, 0.0, 1.0)) * n))
-    score = rng.random(n)
-    if exposure is not None and len(exposure) == n:
-        score = (1.0 - bias) * score + bias * np.clip(exposure, 0.0, 1.0)
     mask = np.zeros(n, bool)
     if k > 0:
-        mask[np.argsort(-score, kind="stable")[:k]] = True
+        mask[rng.choice(n, size=k, replace=False)] = True
     return mask
-
-
-def exposure_of(pos: np.ndarray) -> np.ndarray:
-    """樹冠の外側度（0〜1）。幹の軸からの水平距離を最大で割る。"""
-    if len(pos) == 0:
-        return np.zeros(0)
-    r = np.hypot(pos[:, 0], pos[:, 1])
-    return r / max(float(r.max()), 1e-6)
 
 
 _LEAF = dict(vz=1.4, amp=0.35, f=(0.8, 1.6), om=(2.0, 6.0))
@@ -125,12 +114,14 @@ _PETAL = dict(vz=0.7, amp=0.18, f=(1.2, 2.6), om=(4.0, 10.0))
 
 def spawn(pos, quat, scale, var, kind: int, src, rng, *, flutter=1.0, tumble=1.0, speed=1.0,
           petals: int = 1, scatter: float = 0.02) -> Flight:
-    """点（葉または花）から粒を作る。花は petals 枚の花びらに分ける（位置は scatter [m] ほど散らす）。"""
+    """点（葉または花）から粒を作る。花は点 1 つあたり petals 枚の花びらに分ける（位置は scatter [m] ほど散らす）。
+    花びらを 1 枚ずつ選んで作るときは petals=1 にする。"""
     pos, quat, scale = np.asarray(pos, float), np.asarray(quat, float), np.asarray(scale, float)
     var, src = np.asarray(var, float), np.asarray(src)
     rep = max(int(petals), 1) if kind == KIND_PETAL else 1
     if rep > 1:
         pos, quat, scale, var, src = (np.repeat(a, rep, axis=0) for a in (pos, quat, scale, var, src))
+    if kind == KIND_PETAL:                                           # 花びらは 1 枚ずつ、花の中の少しずれた位置・大きさ
         pos = pos + rng.normal(0.0, scatter, pos.shape)
         scale = scale * rng.uniform(0.9, 1.15, (len(pos), 1))
     n = len(pos)
