@@ -116,9 +116,10 @@ def _():
     obj = new_tree(season=0.5)
     configure(obj)
     base = len(lights(obj).data.vertices)
-    configure(obj, trunk_on=False)
-    assert len(lights(obj).data.vertices) < base
-    configure(obj, trunk_on=True, crown_on=True)
+    assert not obj.tf_illum.trunk_on                                              # 幹は既定で付けない
+    configure(obj, trunk_on=True)
+    assert len(lights(obj).data.vertices) > base
+    configure(obj, trunk_on=False, crown_on=True)
     assert len(lights(obj).data.vertices) > base
     configure(obj, crown_on=False, icicle_on=True)
     assert len(lights(obj).data.vertices) > base

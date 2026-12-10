@@ -53,7 +53,7 @@ class TF_IllumProps(PropertyGroup):
                           description="イルミネーションを付ける。オフにすると、足したオブジェクトを取り除く")
     seed: _i("乱数", "球の置き場所・色・点灯の個体差", "seed", 0, 99999)
     # --- 置き方 ---
-    trunk_on: _b("幹", "幹に電線を付ける", "trunk_on")
+    trunk_on: _b("幹", "幹に電線を付ける（既定はオフ。巻き付けると、光るテープのように見える）", "trunk_on")
     trunk_style: _e("幹の付け方", "巻き付けは、らせんに電線を巻く。沿わせは、幹の上側に 1 本通す", "trunk_style",
                     [("WRAP", "巻き付け", "らせんに巻く（一般的な幹巻き）"), ("LINE", "沿わせる", "幹に沿って 1 本通す")])
     trunk_extent: _f("幹の高さ", "幹の根元から、何割の高さまで付けるか", "trunk_extent", 0.05, 1.0, subtype="FACTOR")

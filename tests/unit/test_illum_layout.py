@@ -52,8 +52,19 @@ def build(tree, rng_seed=0, **kw):
     return s, layout.build(tree.skeleton, tree.leaves.pos, s, RNG(rng_seed), bulb_r=s.bulb_size, wire_r=s.wire_radius)
 
 
-def test_a_real_tree_gets_trunk_and_branch_strands_that_stay_above_the_ground(tree):
+def test_the_trunk_is_not_lit_by_default_and_big_limbs_count_as_branches(tree):
     s, L = build(tree)
+    assert not (L.part == 0).any() and (L.part == 1).sum() > 1000
+    root = tree.skeleton.axes[0]
+    limbs = [ax for ax in tree.skeleton.axes if ax.level == 0 and ax.parent >= 0 and not ax.removed and not ax.dead]
+    _, T = build(tree, trunk_on=True)
+    assert set(np.unique(T.group[T.part == 0])) == {root.id}                           # 幹の層は、根元の幹だけ
+    if limbs:
+        assert any((T.group[T.part == 1] == ax.id).any() for ax in limbs)             # 幹から分かれる大枝は、枝の層
+
+
+def test_a_real_tree_gets_trunk_and_branch_strands_that_stay_above_the_ground(tree):
+    s, L = build(tree, trunk_on=True)
     assert L.n > 1000 and (np.bincount(L.part, minlength=4)[[0, 1]] > 100).all()
     assert L.pos[:, 2].min() >= layout.GROUND_CLEAR - 1e-3
     # 辺は、同じストリングの隣どうしだけ。球の間隔は、電線に沿って bulb_pitch 以下
@@ -69,15 +80,15 @@ def test_a_real_tree_gets_trunk_and_branch_strands_that_stay_above_the_ground(tr
 def test_layers_can_be_switched_off_individually(tree):
     _, L = build(tree, trunk_on=False)
     assert (L.part != 0).all()
-    _, L = build(tree, branch_on=False)
-    assert (L.part == 0).all()
+    _, L = build(tree, trunk_on=True, branch_on=False)
+    assert (L.part == 0).all() and L.n > 100
     _, L = build(tree, trunk_on=False, branch_on=False)
     assert L.n == 0
 
 
 def test_trunk_extent_limits_the_height_of_the_trunk_wrap(tree):
-    _, lo = build(tree, branch_on=False, trunk_extent=0.3)
-    _, hi = build(tree, branch_on=False, trunk_extent=0.9)
+    _, lo = build(tree, trunk_on=True, branch_on=False, trunk_extent=0.3)
+    _, hi = build(tree, trunk_on=True, branch_on=False, trunk_extent=0.9)
     assert lo.pos[:, 2].max() < hi.pos[:, 2].max() and lo.n < hi.n
     ax = tree.skeleton.axes[0]                                                         # 根元からの幹（幹分かれの枝は別）
     assert lo.pos[lo.group == ax.id, 2].max() <= 0.3 * ax.arc()[-1] + 0.1

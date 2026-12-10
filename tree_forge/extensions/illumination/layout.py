@@ -1,8 +1,8 @@
 """球（電球）の配置（bpy 非依存）。骨格と葉の点から、ストリング（1 本の電線）ごとの球の位置を作る。
 
 実際の施工にならって 5 つの層を重ねる（それぞれオン・オフできる）:
-    幹    幹に巻き付ける（WRAP: らせん）か、幹に沿わせる（LINE）。球の間隔は電線に沿って測る
-    枝    枝に沿わせる（LINE, 既定）か、巻き付ける（WRAP）。枝先には必ず球を付ける
+    幹    根元から立つ幹に、巻き付ける（WRAP: らせん）か、沿わせる（LINE）。既定はオフ（巻き付けると、光るテープに見える）
+    枝    枝（幹から分かれる大枝も含む）に沿わせる（LINE, 既定）か、巻き付ける（WRAP）。枝先には必ず球を付ける
           （日本の施工では、巻き付けは成長で断線するので避け、樹形をラインとして見せるのが定石）
     樹冠  葉の点から、外側寄りに間引いて選ぶ（ネットライト風）。一定の間隔より近い球は置かない
     つらら  枝から垂らす電線（アイシクルライト）
@@ -159,10 +159,10 @@ def build(sk, leaf_pos, s, rng, bulb_r: float, wire_r: float) -> Lights:
     # --- 幹 ---
     if s.trunk_on:
         for ax in axes:
-            if ax.level != 0:
+            if ax.level != 0 or ax.parent >= 0:                    # 幹 = 根元から立つ軸。幹から分かれる大枝は、枝の層で扱う
                 continue
             L = float(ax.arc()[-1])
-            s0 = min(GROUND_CLEAR + 0.03, 0.1 * L) if ax.parent < 0 else 0.05 * L
+            s0 = min(GROUND_CLEAR + 0.03, 0.1 * L)
             res = along_axis(ax.pos, ax.radius, s0, s.trunk_extent * L, pitch,
                              s.wrap_pitch if s.trunk_style == "WRAP" else None, off, rng, tip=False)
             if res is not None:
@@ -170,7 +170,7 @@ def build(sk, leaf_pos, s, rng, bulb_r: float, wire_r: float) -> Lights:
 
     # --- 枝 ---
     if s.branch_on:
-        cand = [ax for ax in axes if 1 <= ax.level <= int(s.branch_levels)]
+        cand = [ax for ax in axes if (ax.level == 0 and ax.parent >= 0) or 1 <= ax.level <= int(s.branch_levels)]
         keep = rng.random(len(cand)) < s.branch_density
         for ax, kp in zip(cand, keep):
             if not kp:

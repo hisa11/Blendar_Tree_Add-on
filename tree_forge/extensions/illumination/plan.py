@@ -22,7 +22,7 @@ class Settings:
     enabled: bool = False
     seed: int = 0
     # --- 置き方 ---
-    trunk_on: bool = True
+    trunk_on: bool = False
     trunk_style: str = "WRAP"
     trunk_extent: float = 0.55
     wrap_pitch: float = 0.12
