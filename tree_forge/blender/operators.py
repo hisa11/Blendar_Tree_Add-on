@@ -312,6 +312,9 @@ class TREEFORGE_OT_realize_for_export(_TreeOperator):
         fall = build_mesh._adopt(obj, None, "fall")
         if fall is not None:
             targets.append((fall, "TG_Fall", "fall"))
+        lights = build_mesh._adopt(obj, None, "lights")                # 拡張機能「イルミネーション」
+        if lights is not None:
+            targets.append((lights, "TG_Illum", "lights"))
         for src, modname, label in targets:
             mod = src.modifiers.get(modname) if src else None
             if mod is None or len(src.data.vertices) == 0:

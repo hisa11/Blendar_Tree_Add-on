@@ -10,6 +10,7 @@ from . import REGISTRY
 def setup() -> None:
     """同梱の拡張機能と、ユーザーが入れた拡張機能を読み込む。"""
     from .falling import FallingExtension
+    from .illumination import IlluminationExtension
     udir = compat.user_extension_dir()
     REGISTRY.user_dir = udir
     REGISTRY.state_file = udir / "_state.json"
@@ -17,6 +18,7 @@ def setup() -> None:
     REGISTRY.unregister_class = bpy.utils.unregister_class
     REGISTRY.load_state()
     REGISTRY.add(FallingExtension)
+    REGISTRY.add(IlluminationExtension)
     REGISTRY.load_user_dir()
 
 
